@@ -13,12 +13,14 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // Seamless notch / status-bar / home-bar OLED backdrop tinted live by active ASCII theme
+            // Seamless notch / status-bar OLED backdrop tinted live by active ASCII theme
             Color(hex: state.bgHex)
                 .ignoresSafeArea()
 
+            // Respect top safe area so ALL Gemini header items (=, Gemini Auto, edit icon, avatar)
+            // always align perfectly on ONE single row right below the iPhone XS status bar & notch!
             GeminiWebView(state: state)
-                .ignoresSafeArea()
+                .ignoresSafeArea(.container, edges: .bottom)
 
             if state.isLoading && state.loadError == nil {
                 VStack(spacing: 14) {
