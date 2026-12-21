@@ -13,12 +13,12 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // Seamless notch / top status-bar & OLED backdrop tinted live by active ASCII theme
+            // Seamless notch / status-bar / home-bar OLED backdrop tinted live by active ASCII theme
             Color(hex: state.bgHex)
                 .ignoresSafeArea()
 
             GeminiWebView(state: state)
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea()
 
             if state.isLoading && state.loadError == nil {
                 VStack(spacing: 14) {
