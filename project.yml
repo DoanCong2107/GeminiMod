@@ -1,0 +1,39 @@
+name: GeminiASCII
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    MARKETING_VERSION: "2.0.2"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+targets:
+  GeminiASCII:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: GeminiASCII
+        excludes:
+          - "**/*.md"
+          - "Info.plist"
+          - "Resources/**"
+      - path: GeminiASCII/Resources/gemini-ascii-bundle.js
+        buildPhase: resources
+    info:
+      path: GeminiASCII/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.geminiascii
+        PRODUCT_NAME: GeminiASCII
+        INFOPLIST_FILE: GeminiASCII/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_BITCODE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
