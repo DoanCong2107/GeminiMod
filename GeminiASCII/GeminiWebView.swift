@@ -56,6 +56,10 @@ struct GeminiWebView: UIViewRepresentable {
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.keyboardDismissMode = .interactive
+        webView.scrollView.bounces = true
+        if #available(iOS 15.0, *) {
+            webView.underPageBackgroundColor = .clear
+        }
 
         context.coordinator.lastReloadToken = state.reloadToken
         webView.load(URLRequest(url: Self.geminiURL))
