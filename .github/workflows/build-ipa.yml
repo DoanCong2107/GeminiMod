@@ -1,0 +1,51 @@
+name: Build Gemini ASCII iPhone XS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release arm64 .app
+        run: |
+          xcodebuild \
+            -project GeminiASCII.xcodeproj \
+            -scheme GeminiASCII \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package GeminiASCII-iPhoneXS.ipa
+        run: |
+          rm -rf Payload GeminiASCII-iPhoneXS.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/GeminiASCII.app Payload/
+          zip -qr GeminiASCII-iPhoneXS.ipa Payload
+          ls -lh GeminiASCII-iPhoneXS.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeminiASCII-iPhoneXS-IPA
+          path: GeminiASCII-iPhoneXS.ipa
+          retention-days: 30
