@@ -16543,7 +16543,7 @@ window.__geminiAsciiThemesData = {
     }
     * { box-sizing: border-box; }
 
-    /* Magnetic iOS Edge Glass Orb (compact 38x38px so it never blocks text on 375px) */
+    /* Magnetic iOS Edge Glass Orb (compact 38x38px visual, 48x48px thumb hit target) */
     .pill {
       position: fixed;
       pointer-events: auto;
@@ -16563,8 +16563,14 @@ window.__geminiAsciiThemesData = {
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: none;
+      touch-action: manipulation;
       transition: opacity 240ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1), left 260ms cubic-bezier(.22, 1, .36, 1), right 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .pill::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 999px;
     }
     .pill.dragging { transition: none; transform: scale(1.10); }
     .pill.dimmed { opacity: 0.45; }
@@ -17362,7 +17368,7 @@ window.__geminiAsciiThemesData = {
     pill.title = isOff ? 'ASCII Off' : t.name;
     headTitle.textContent = isOff ? 'Đã tắt hình nền' : t.name;
     const modeTag = isOff ? 'Mặc định Gemini' : (t.light ? 'Theme Sáng' : 'Theme Tối OLED');
-    headSub.textContent = `${modeTag} · iPhone XS · v2.0.6`;
+    headSub.textContent = `${modeTag} · iPhone XS · v2.0.7`;
     offBtn.classList.toggle('active', isOff);
     offBtn.textContent = isOff ? 'Đang tắt' : 'Tắt';
   }
@@ -17725,37 +17731,44 @@ window.__geminiAsciiThemesData = {
   head.addEventListener('touchmove', onSheetTouchMove, { passive: true });
   head.addEventListener('touchend', onSheetTouchEnd);
 
-  // Magnetic Draggable Edge Pill (Pointer Events — zero double-fire on iOS Safari!)
-  let dragStartX = 0, dragStartY = 0, origTop = 66, origLeft = 0, isDraggingPill = false, didMovePill = false, activePointerId = null;
-  pill.addEventListener('pointerdown', e => {
-    if (e.button && e.button !== 0) return;
+  // Magnetic Draggable Edge Pill — rock-solid tap detection on iOS WKWebView & Safari
+  let dragStartX = 0, dragStartY = 0, origTop = 66, origLeft = 0;
+  let isDraggingPill = false, didMovePill = false, lastPillToggleAt = 0;
+
+  function toggleSheetFromPill() {
+    const now = Date.now();
+    if (now - lastPillToggleAt < 350) return;
+    lastPillToggleAt = now;
+    setSheetOpen(!sheetOpen);
+  }
+
+  function startPillDrag(cx, cy) {
     const r = pill.getBoundingClientRect();
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
+    dragStartX = cx;
+    dragStartY = cy;
     origTop = r.top;
     origLeft = r.left;
     isDraggingPill = true;
     didMovePill = false;
-    activePointerId = e.pointerId;
-    try { pill.setPointerCapture(e.pointerId); } catch {}
     pill.classList.remove('dimmed');
-  });
-  pill.addEventListener('pointermove', e => {
-    if (!isDraggingPill || e.pointerId !== activePointerId) return;
-    const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
-    if (!didMovePill && Math.hypot(dx, dy) < 8) return;
+  }
+  function movePillDrag(cx, cy) {
+    if (!isDraggingPill) return;
+    const dx = cx - dragStartX, dy = cy - dragStartY;
+    // Generous 18px drag deadzone so normal thumb taps NEVER swallow the click!
+    if (!didMovePill && Math.hypot(dx, dy) < 18) return;
     didMovePill = true;
     pill.classList.add('dragging');
-    const nextTop = Math.min(Math.max(46, origTop + dy), vpH - 92);
+    const minTop = isNativeIOSApp ? 62 : 52;
+    const nextTop = Math.min(Math.max(minTop, origTop + dy), vpH - 92);
     const nextLeft = Math.min(Math.max(6, origLeft + dx), vpW - pill.offsetWidth - 6);
     pill.style.top = nextTop + 'px';
     pill.style.left = nextLeft + 'px';
     pill.style.right = 'auto';
-  });
-  function finishPillPointer(e) {
-    if (!isDraggingPill || (e && e.pointerId !== activePointerId)) return;
+  }
+  function endPillDrag(shouldToggle) {
+    if (!isDraggingPill) return;
     isDraggingPill = false;
-    activePointerId = null;
     pill.classList.remove('dragging');
     if (didMovePill) {
       const r = pill.getBoundingClientRect();
@@ -17764,12 +17777,29 @@ window.__geminiAsciiThemesData = {
       savePrefs();
       positionPill();
       pokePill();
-    } else {
-      setSheetOpen(!sheetOpen);
+    } else if (shouldToggle) {
+      toggleSheetFromPill();
     }
   }
-  pill.addEventListener('pointerup', finishPillPointer);
-  pill.addEventListener('pointercancel', finishPillPointer);
+
+  pill.addEventListener('touchstart', e => {
+    const t = e.touches && e.touches[0];
+    if (t) startPillDrag(t.clientX, t.clientY);
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (!isDraggingPill) return;
+    const t = e.touches && e.touches[0];
+    if (t) movePillDrag(t.clientX, t.clientY);
+  }, { passive: true });
+  window.addEventListener('touchend', () => { if (isDraggingPill) endPillDrag(true); }, { passive: true });
+  window.addEventListener('touchcancel', () => { if (isDraggingPill) endPillDrag(false); }, { passive: true });
+  pill.addEventListener('mousedown', e => { if (e.button === 0) startPillDrag(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => { if (isDraggingPill) movePillDrag(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (isDraggingPill) endPillDrag(true); });
+  pill.addEventListener('click', e => {
+    if (didMovePill) { e.preventDefault(); e.stopPropagation(); didMovePill = false; return; }
+    toggleSheetFromPill();
+  });
 
   // iOS Safari VisualViewport Keyboard Detection
   function checkKeyboard() {
